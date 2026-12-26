@@ -44,14 +44,12 @@ __global__ void mandelbrotKernel(unsigned char* data, int width, int height, dou
                 { 210, 130, 255 },  // Soft Lavender
                 { 5,   10,  30  }   // Midnight Navy
             };
-            // Harsh discrete step-banding via raw modulo mapping
             int color_idx = iters % NUM_COLORS;
             data[pixel_index]     = bgp_palette[color_idx][0];
             data[pixel_index + 1] = bgp_palette[color_idx][1];
             data[pixel_index + 2] = bgp_palette[color_idx][2];
         }
-    } 
-    // --- MODE 2: OPTIMIZED (2x2 SSAA & CONTINUOUS LOG SMOOTHING) ---
+    }
     else {
         double totalR = 0, totalG = 0, totalB = 0;
 
@@ -129,19 +127,21 @@ int main()
     dim3 gridSize((WIDTH + blockSize.x - 1) / blockSize.x, 
                   (HEIGHT + blockSize.y - 1) / blockSize.y);
 
-    // Target Focus Coordinates (Seahorse Valley close-up)
-    double cameraX = -0.743643887037151;
-    double cameraY = 0.131825904205330;
-    double cameraZoom = 0.002;
+    // double cameraX = -0.743643887037151;
+    // double cameraY = 0.131825904205330;
+    // double cameraZoom = 0.002;
 
-    // --- RUN 1: Generate Aliased Baseline ---
+
+    double cameraX = -0;
+    double cameraY = 0;
+    double cameraZoom = 0;
+
     cout << "Rendering un-optimized frame..." << endl;
     mandelbrotKernel<<<gridSize, blockSize>>>(d_data, WIDTH, HEIGHT, cameraX, cameraY, cameraZoom, false);
     cudaDeviceSynchronize();
     cudaMemcpy(data, d_data, bytes, cudaMemcpyDeviceToHost);
     savePPM("before.ppm", data, bytes);
 
-    // --- RUN 2: Generate Anti-Aliased Smooth Frame ---
     cout << "Rendering optimized smooth SSAA frame..." << endl;
     mandelbrotKernel<<<gridSize, blockSize>>>(d_data, WIDTH, HEIGHT, cameraX, cameraY, cameraZoom, true);
     cudaDeviceSynchronize();
